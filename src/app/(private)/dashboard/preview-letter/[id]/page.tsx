@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
-import { LetterService } from "@/lib/services/letter-service";
 import { auth } from "@/auth";
+import { LetterService } from "@/lib/services/letter-service";
 import { PreviewLetterClient } from "../preview-letter-client";
 
 interface PreviewLetterPageProps {
-  params: { id: string };
-  searchParams: { session_id?: string };
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ session_id?: string }>;
 }
 
 export default async function PreviewLetterPage({
@@ -15,41 +15,31 @@ export default async function PreviewLetterPage({
   const session = await auth();
   if (!session?.user?.id) return notFound();
 
-  const letterId = params.id;
+  const { id: letterId } = await params;
   if (!letterId) return notFound();
 
   const letter = await LetterService.getLetterById(letterId);
-  if (!letter || letter.userId !== session.user.id) return notFound();
+  if (!letter) return notFound();
 
-  // Verifica se a carta já pode ser visualizada
-  const now = new Date();
-  const releaseDate =
-    typeof letter.releaseDate === "string"
-      ? new Date(letter.releaseDate)
-      : letter.releaseDate;
+  // Verificar se a carta pertence ao usuário
+  if (letter.userId !== session.user.id) {
+    return notFound();
+  }
 
-  const canBeViewed = now >= releaseDate;
-  const timeUntilRelease = canBeViewed
-    ? 0
-    : releaseDate.getTime() - now.getTime();
+  // Calcular se pode ser visualizada
+  const now = new Date().getTime();
+  const releaseTime = new Date(letter.releaseDate).getTime();
+  const canBeViewed = now >= releaseTime;
+  const timeUntilRelease = Math.max(0, releaseTime - now);
 
-  // Retorna apenas os dados necessários para pré-visualização
-  const previewData = {
-    id: letter.id,
-    title: letter.title,
-    releaseDate: letter.releaseDate,
-    isFavorite: letter.isFavorite,
-    status: letter.status,
-    uniqueLink: letter.uniqueLink,
-    createdAt: letter.createdAt,
-  };
+  const { session_id } = await searchParams;
 
   return (
     <PreviewLetterClient
-      letter={previewData}
+      letter={letter}
       canBeViewed={canBeViewed}
       timeUntilRelease={timeUntilRelease}
-      sessionId={searchParams.session_id}
+      sessionId={session_id}
     />
   );
 }

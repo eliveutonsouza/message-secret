@@ -4,6 +4,8 @@ import { signIn, signOut } from "@/auth";
 import { magicLinkSchema } from "@/lib/schemas";
 import { sendMagicLinkEmail } from "@/lib/actions/email";
 import { AuthError } from "next-auth";
+import { getDynamicBaseUrl } from "@/lib/config";
+import { headers } from "next/headers";
 
 export async function signInWithEmail(formData: FormData) {
   try {
@@ -12,16 +14,20 @@ export async function signInWithEmail(formData: FormData) {
 
     const validatedData = magicLinkSchema.parse({ email, callbackUrl });
 
+    // Obter headers para detecção dinâmica de URL
+    const headersList = await headers();
+
     // Enviar magic link via Resend
     const magicLinkUrl = await generateMagicLink(
       validatedData.email,
-      validatedData.callbackUrl
+      validatedData.callbackUrl,
+      headersList
     );
 
     await sendMagicLinkEmail({
       email: validatedData.email,
       url: magicLinkUrl,
-      host: process.env.NEXTAUTH_URL || "localhost:3000",
+      host: getDynamicBaseUrl(headersList),
     });
 
     return { success: true };
@@ -58,7 +64,8 @@ export async function signOutAction() {
 
 async function generateMagicLink(
   email: string,
-  callbackUrl?: string
+  callbackUrl?: string,
+  headersList?: Headers
 ): Promise<string> {
   // Gerar token único para o magic link
   const token = crypto.randomUUID();
@@ -66,7 +73,7 @@ async function generateMagicLink(
   // Salvar token no banco (implementar conforme necessário)
   // await saveMagicLinkToken(email, token)
 
-  const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
+  const baseUrl = getDynamicBaseUrl(headersList);
   const params = new URLSearchParams({
     token,
     email,

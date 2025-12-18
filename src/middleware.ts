@@ -1,94 +1,66 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 
-// Cache simples para rate limiting
-const rateLimitCache = new Map<string, { count: number; resetTime: number }>();
+// Função para detectar o domínio automaticamente
+function detectDomain(request: NextRequest): string {
+  const host = request.headers.get("host");
+  const protocol = request.headers.get("x-forwarded-proto") || "https";
 
-function isRateLimited(
-  ip: string,
-  limit: number = 10,
-  windowMs: number = 60000
-): boolean {
-  const now = Date.now();
-  const key = `rate_limit:${ip}`;
-
-  const current = rateLimitCache.get(key);
-
-  if (!current || now > current.resetTime) {
-    rateLimitCache.set(key, { count: 1, resetTime: now + windowMs });
-    return false;
+  if (host) {
+    return `${protocol}://${host}`;
   }
 
-  if (current.count >= limit) {
-    return true;
+  // Fallback para variáveis de ambiente
+  if (process.env.NEXTAUTH_URL) {
+    return process.env.NEXTAUTH_URL;
   }
 
-  current.count++;
-  return false;
+  if (process.env.NODE_ENV === "production") {
+    // Detectar plataforma de deploy
+    if (process.env.VERCEL_URL) {
+      return `https://${process.env.VERCEL_URL}`;
+    }
+    if (process.env.URL) {
+      return process.env.URL;
+    }
+    if (process.env.RAILWAY_STATIC_URL) {
+      return process.env.RAILWAY_STATIC_URL;
+    }
+    if (process.env.RENDER_EXTERNAL_URL) {
+      return process.env.RENDER_EXTERNAL_URL;
+    }
+    if (process.env.HEROKU_APP_NAME) {
+      return `https://${process.env.HEROKU_APP_NAME}.herokuapp.com`;
+    }
+  }
+
+  return "http://localhost:3000";
 }
 
-export default function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
+export async function middleware(request: NextRequest) {
+  // Detectar domínio automaticamente
+  const domain = detectDomain(request);
 
-  // Proteção para rotas de cartas públicas
-  if (pathname.startsWith("/letter/")) {
-    const ip =
-      req.headers.get("x-forwarded-for") ||
-      req.headers.get("x-real-ip") ||
-      "unknown";
+  // Adicionar headers úteis para detecção de domínio
+  const response = NextResponse.next();
+  response.headers.set("x-app-domain", domain);
+  response.headers.set(
+    "x-app-environment",
+    process.env.NODE_ENV || "development"
+  );
 
-    // Rate limiting para tentativas de acesso
-    if (isRateLimited(ip, 20, 60000)) {
-      // 20 tentativas por minuto
-      return new NextResponse(
-        JSON.stringify({
-          error:
-            "Muitas tentativas de acesso. Tente novamente em alguns minutos.",
-        }),
-        {
-          status: 429,
-          headers: { "Content-Type": "application/json" },
-        }
-      );
-    }
+  // Adicionar headers de segurança
+  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("Referrer-Policy", "origin-when-cross-origin");
 
-    // Verificar se é uma tentativa de força bruta (muitos links únicos em sequência)
-    const linkPattern = /\/letter\/([a-zA-Z0-9-_]+)/;
-    const match = pathname.match(linkPattern);
+  // Adicionar CSP básico
+  response.headers.set(
+    "Content-Security-Policy",
+    "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://js.stripe.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://api.stripe.com https://api.resend.com; frame-src https://js.stripe.com;"
+  );
 
-    if (match) {
-      const link = match[1];
-
-      // Verificar se o link tem formato válido (pelo menos 8 caracteres)
-      if (link.length < 8) {
-        return new NextResponse(JSON.stringify({ error: "Link inválido" }), {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-    }
-  }
-
-  // Proteção para rotas privadas - verificar se tem cookie de sessão
-  if (pathname.startsWith("/(private)")) {
-    const sessionToken = req.cookies.get("authjs.session-token")?.value;
-
-    if (!sessionToken) {
-      return NextResponse.redirect(new URL("/login", req.url));
-    }
-  }
-
-  // Rotas protegidas que requerem autenticação
-  const protectedRoutes = ["/dashboard"];
-
-  if (protectedRoutes.some((route) => pathname.startsWith(route))) {
-    const sessionToken = req.cookies.get("authjs.session-token")?.value;
-
-    if (!sessionToken) {
-      return NextResponse.redirect(new URL("/login", req.url));
-    }
-  }
-
-  return NextResponse.next();
+  return response;
 }
 
 export const config = {

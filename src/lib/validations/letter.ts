@@ -20,6 +20,9 @@ export const createLetterSchema = z.object({
     }
   ),
   status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]).default("DRAFT"),
+  accessPassword: z.string().optional(),
+  maxViews: z.string().optional(),
+  expiresAt: z.string().optional(),
 });
 
 export const updateLetterSchema = z.object({
@@ -46,6 +49,9 @@ export const updateLetterSchema = z.object({
     )
     .optional(),
   isFavorite: z.boolean().optional(),
+  accessPassword: z.string().optional(),
+  maxViews: z.string().optional(),
+  expiresAt: z.string().optional(),
 });
 
 export const letterFiltersSchema = z.object({

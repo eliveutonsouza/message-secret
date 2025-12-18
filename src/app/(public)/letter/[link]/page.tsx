@@ -24,7 +24,6 @@ export default async function LetterPage({
     headersList.get("x-forwarded-for") ||
     headersList.get("x-real-ip") ||
     "unknown";
-  const userAgent = headersList.get("user-agent") || "unknown";
 
   const letter = await LetterService.getLetterByUniqueLink(link);
 
@@ -40,12 +39,8 @@ export default async function LetterPage({
 
   if (!accessCheck.canAccess) {
     // Log da tentativa de acesso
-    await SecurityService.logAccessAttempt(
-      letter.id,
-      ip,
-      userAgent,
-      false,
-      accessCheck.reason
+    console.log(
+      `Access attempt: ${letter.id || "unknown"} from ${ip} - FAILED - ${accessCheck.reason}`
     );
 
     if (accessCheck.requiresPassword) {
@@ -65,13 +60,8 @@ export default async function LetterPage({
   }
 
   // Log do acesso bem-sucedido
-  await SecurityService.logAccessAttempt(letter.id, ip, userAgent, true);
+  console.log(`Access attempt: ${letter.id || "unknown"} from ${ip} - SUCCESS`);
 
-  // Incrementar contador de visualizações
-  await SecurityService.incrementViewCount(letter.id as string);
-
-  // Marcar como autorizado na sessão
-  await SecurityService.authorizeInSession(letter.id as string);
-
+  // Retornar a carta
   return <LetterView letter={letter} />;
 }

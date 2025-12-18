@@ -11,6 +11,22 @@ import {
   Tailwind,
 } from "@react-email/components";
 
+// Importar a função getBaseUrl do arquivo de configuração
+// Como este é um arquivo de email, vamos manter a função local para simplicidade
+function getBaseUrl(): string {
+  if (process.env.NEXTAUTH_URL) {
+    return process.env.NEXTAUTH_URL;
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    // URL de produção - você pode alterar para seu domínio real
+    return "https://message-secret.vercel.app";
+  }
+
+  // URL de desenvolvimento
+  return "http://localhost:3000";
+}
+
 interface WelcomeEmailProps {
   name?: string;
 }
@@ -55,7 +71,7 @@ export function WelcomeEmail({ name }: WelcomeEmailProps) {
 
               <div className="text-center">
                 <Button
-                  href={`${process.env.NEXTAUTH_URL}/dashboard`}
+                  href={`${getBaseUrl()}/dashboard`}
                   className="bg-gradient-to-r from-purple-600 to-blue-600 text-white px-8 py-3 rounded-lg font-medium text-lg inline-block no-underline"
                 >
                   🌌 Criar Primeira Carta
