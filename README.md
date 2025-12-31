@@ -137,3 +137,11 @@ Integração preparada para Kwify:
 - `npm run db:migrate` - Executar migrações
 - `npm run db:studio` - Abrir Prisma Studio
 - `npm run db:seed` - Executar seed do banco
+
+## Status
+
+**MVP Pronto** - Sistema de pagamento completo com Stripe
+
+## Contexto
+
+**micro SaaS** - Aplicação para criação de cartas temporais com sistema de pagamento
