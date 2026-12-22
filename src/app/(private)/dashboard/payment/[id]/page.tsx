@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { use, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   CosmicCard,
@@ -13,12 +13,11 @@ import { CreditCard, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface PaymentPageProps {
-  params: {
-    id: string;
-  };
+  params: Promise<{ id: string }>;
 }
 
 export default function PaymentPage({ params }: PaymentPageProps) {
+  const { id } = use(params);
   const router = useRouter();
 
   useEffect(() => {
@@ -31,8 +30,7 @@ export default function PaymentPage({ params }: PaymentPageProps) {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            assinatura: false,
-            testeId: params.id,
+            testeId: id,
           }),
         });
 
@@ -57,7 +55,7 @@ export default function PaymentPage({ params }: PaymentPageProps) {
     };
 
     redirectToCheckout();
-  }, [params.id]);
+  }, [id]);
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4">

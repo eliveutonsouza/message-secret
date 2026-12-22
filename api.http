@@ -25,12 +25,12 @@ Content-Type: application/json
     "product_name": "Mensagens Secretas"
   },
   "Customer": {
-    "full_name": "ELIVEUTON DE SOUZA MELO",
-    "first_name": "ELIVEUTON",
-    "email": "eliveuton3m@hotmail.com",
-    "mobile": "+5538988467524",
-    "CPF": "10876675690",
-    "ip": "45.162.189.31"
+    "full_name": "CLIENTE DE TESTE",
+    "first_name": "CLIENTE",
+    "email": "cliente@example.com",
+    "mobile": "+5500000000000",
+    "CPF": "00000000000",
+    "ip": "203.0.113.10"
   },
   "Commissions": {
     "charge_amount": 599,
@@ -42,8 +42,8 @@ Content-Type: application/json
       {
         "id": "14af11b9-f5c1-40fe-a178-e6ab4d6570a6",
         "type": "producer",
-        "custom_name": "Eliveuton de Souza Melo",
-        "email": "eliveuton.dev@gmail.com",
+        "custom_name": "Loja de Teste",
+        "email": "cliente@example.com",
         "value": 296,
         "currency": "BRL"
       }

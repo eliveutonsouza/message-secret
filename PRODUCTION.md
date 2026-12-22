@@ -128,7 +128,6 @@ A aplicação agora é **100% automática**:
 - `src/middleware.ts` - Detecção de domínio e headers de segurança
 - `src/components/auth-guard.tsx` - Proteção de rotas
 - `src/lib/actions/auth.ts` - Server actions com detecção dinâmica
-- `src/lib/hooks/use-domain.ts` - Hook para cliente
 - `src/app/layout.tsx` - Metadata dinâmica
 
 ## 🚀 Deploy em Qualquer Plataforma

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, Eye, EyeOff } from "lucide-react";
 import { CosmicButton } from "@/components/ui/cosmic-button";
 import {
@@ -12,18 +11,20 @@ import {
 } from "@/components/ui/cosmic-card";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import type { Letter } from "@prisma/client";
+import type { OpenedLetter } from "@/lib/services/security-service";
+import { openLetterAction } from "./actions";
+import { LetterView } from "./letter-view";
 
 interface PasswordScreenProps {
-  letter: Letter;
+  uniqueLink: string;
+  title: string | null;
 }
 
-export function PasswordScreen({ letter }: PasswordScreenProps) {
+export function PasswordScreen({ uniqueLink, title }: PasswordScreenProps) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const [letter, setLetter] = useState<OpenedLetter | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,12 +35,23 @@ export function PasswordScreen({ letter }: PasswordScreenProps) {
 
     setIsSubmitting(true);
 
-    // Redirecionar com a senha como parâmetro
-    const params = new URLSearchParams(searchParams);
-    params.set("password", password);
-
-    router.push(`/letter/${letter.uniqueLink}?${params.toString()}`);
+    try {
+      const result = await openLetterAction(uniqueLink, password);
+      if (result.success) {
+        setLetter(result.letter);
+      } else {
+        toast.error(result.error);
+      }
+    } catch {
+      toast.error("Erro ao abrir carta. Tente novamente.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  if (letter) {
+    return <LetterView letter={letter} uniqueLink={uniqueLink} />;
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 text-white">
@@ -57,8 +69,8 @@ export function PasswordScreen({ letter }: PasswordScreenProps) {
             <p className="text-purple-300 mb-2">
               Esta carta está protegida por senha
             </p>
-            {letter.title && (
-              <p className="text-white font-semibold">{letter.title}</p>
+            {title && (
+              <p className="text-white font-semibold">{title}</p>
             )}
           </div>
 

@@ -2,9 +2,8 @@ import type { User, Letter, PaymentStatus } from "@prisma/client";
 
 export type { User, Letter, PaymentStatus };
 
-export type LetterWithUser = Letter & {
-  user: User;
-};
+// Carta como o dono a recebe: o hash da senha nunca sai do servidor
+export type OwnerLetter = Omit<Letter, "accessPassword">;
 
 export type CreateLetterData = {
   userId: string;
@@ -12,7 +11,6 @@ export type CreateLetterData = {
   content: string;
   releaseDate: Date;
   uniqueLink: string;
-  status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
   accessPassword?: string;
   maxViews?: number;
   expiresAt?: Date;
@@ -23,9 +21,6 @@ export type UpdateLetterData = Partial<{
   content: string;
   releaseDate: Date;
   isFavorite: boolean;
-  paymentStatus: PaymentStatus;
-  paymentId: string;
-  status: "DRAFT" | "ACTIVE" | "ARCHIVED";
   accessPassword: string | null;
   maxViews: number | null;
   expiresAt: Date | null;

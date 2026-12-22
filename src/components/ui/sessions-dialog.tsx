@@ -13,8 +13,6 @@ import { Button } from "@/components/ui/button";
 import { CosmicButton } from "@/components/ui/cosmic-button";
 import {
   Monitor,
-  Smartphone,
-  Tablet,
   X,
   LogOut,
   AlertTriangle,
@@ -27,7 +25,7 @@ import {
 } from "@/lib/actions/user-actions";
 
 interface Session {
-  sessionToken: string;
+  id: string;
   expires: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -66,9 +64,9 @@ export function SessionsDialog({ isOpen, onClose }: SessionsDialogProps) {
     }
   };
 
-  const handleDeleteSession = async (sessionToken: string) => {
+  const handleDeleteSession = async (sessionId: string) => {
     try {
-      const result = await deleteSessionAction(sessionToken);
+      const result = await deleteSessionAction(sessionId);
 
       if (result?.error) {
         toast.error(result.error);
@@ -105,16 +103,6 @@ export function SessionsDialog({ isOpen, onClose }: SessionsDialogProps) {
     } finally {
       setIsDeletingAll(false);
     }
-  };
-
-  const getDeviceIcon = (session: Session) => {
-    // Lógica simples baseada no token - em produção você pode usar User-Agent
-    const token = session.sessionToken;
-    if (token.includes("mobile") || token.length < 50)
-      return <Smartphone className="h-4 w-4" />;
-    if (token.includes("tablet") || token.length < 60)
-      return <Tablet className="h-4 w-4" />;
-    return <Monitor className="h-4 w-4" />;
   };
 
   const formatDate = (dateString: string) => {
@@ -171,7 +159,7 @@ export function SessionsDialog({ isOpen, onClose }: SessionsDialogProps) {
             <>
               {sessions.map((session) => (
                 <div
-                  key={session.sessionToken}
+                  key={session.id}
                   className={`p-4 rounded-lg border transition-colors ${
                     isCurrentSession(session)
                       ? "bg-gradient-to-r from-purple-900/30 to-pink-900/30 border-purple-500/50"
@@ -181,7 +169,7 @@ export function SessionsDialog({ isOpen, onClose }: SessionsDialogProps) {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="p-2 bg-purple-800/30 rounded-lg">
-                        {getDeviceIcon(session)}
+                        <Monitor className="h-4 w-4" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
@@ -216,7 +204,7 @@ export function SessionsDialog({ isOpen, onClose }: SessionsDialogProps) {
                           variant="outline"
                           size="sm"
                           onClick={() =>
-                            handleDeleteSession(session.sessionToken)
+                            handleDeleteSession(session.id)
                           }
                           className="border-red-700/50 text-red-300 hover:bg-red-900/20"
                         >

@@ -1,4 +1,6 @@
-"use server";
+// Só para uso interno do servidor. Não marcar com "use server": toda função
+// exportada viraria um endpoint público de envio de email.
+import "server-only";
 
 import { Resend } from "resend";
 import { render } from "@react-email/render";
@@ -6,6 +8,10 @@ import {
   magicLinkEmailSchema,
   letterNotificationEmailSchema,
   welcomeEmailSchema,
+  type ContactFormInput,
+  type LetterNotificationEmailInput,
+  type MagicLinkEmailInput,
+  type WelcomeEmailInput,
 } from "@/lib/schemas";
 
 // Email Templates
@@ -15,9 +21,12 @@ import { WelcomeEmail } from "../../../emails/welcome";
 import { PaymentConfirmationEmail } from "../../../emails/payment-confirmation";
 import { ContactFormEmail } from "../../../emails/contact-form";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Criado só na hora do envio: sem a chave, falha o email e não o build inteiro
+function getResend() {
+  return new Resend(process.env.RESEND_API_KEY);
+}
 
-export async function sendMagicLinkEmail(data: any) {
+export async function sendMagicLinkEmail(data: MagicLinkEmailInput) {
   try {
     const validatedData = magicLinkEmailSchema.parse(data);
 
@@ -28,7 +37,7 @@ export async function sendMagicLinkEmail(data: any) {
       })
     );
 
-    const result = await resend.emails.send({
+    const result = await getResend().emails.send({
       from: "Cartas Cósmicas <noreply@carmanage.tech>",
       to: validatedData.email,
       subject: "🌟 Seu link mágico chegou!",
@@ -42,7 +51,9 @@ export async function sendMagicLinkEmail(data: any) {
   }
 }
 
-export async function sendLetterNotificationEmail(data: any) {
+export async function sendLetterNotificationEmail(
+  data: LetterNotificationEmailInput
+) {
   try {
     const validatedData = letterNotificationEmailSchema.parse(data);
 
@@ -55,7 +66,7 @@ export async function sendLetterNotificationEmail(data: any) {
       })
     );
 
-    const result = await resend.emails.send({
+    const result = await getResend().emails.send({
       from: "Cartas Cósmicas <noreply@carmanage.tech>",
       to: validatedData.recipientEmail,
       subject: `💌 Uma carta cósmica chegou para você!`,
@@ -69,7 +80,7 @@ export async function sendLetterNotificationEmail(data: any) {
   }
 }
 
-export async function sendWelcomeEmail(data: any) {
+export async function sendWelcomeEmail(data: WelcomeEmailInput) {
   try {
     const validatedData = welcomeEmailSchema.parse(data);
 
@@ -79,7 +90,7 @@ export async function sendWelcomeEmail(data: any) {
       })
     );
 
-    const result = await resend.emails.send({
+    const result = await getResend().emails.send({
       from: "Cartas Cósmicas <welcome@carmanage.tech>",
       to: validatedData.email,
       subject: "🚀 Bem-vindo à jornada cósmica!",
@@ -93,7 +104,13 @@ export async function sendWelcomeEmail(data: any) {
   }
 }
 
-export async function sendPaymentConfirmationEmail(data: any) {
+export async function sendPaymentConfirmationEmail(data: {
+  email: string;
+  letterTitle?: string;
+  amount: number;
+  paymentId: string;
+  letterUrl: string;
+}) {
   try {
     const emailHtml = await render(
       PaymentConfirmationEmail({
@@ -104,7 +121,7 @@ export async function sendPaymentConfirmationEmail(data: any) {
       })
     );
 
-    const result = await resend.emails.send({
+    const result = await getResend().emails.send({
       from: "Cartas Cósmicas <payments@carmanage.tech>",
       to: data.email,
       subject: "✅ Pagamento confirmado - Sua carta está ativa!",
@@ -118,7 +135,7 @@ export async function sendPaymentConfirmationEmail(data: any) {
   }
 }
 
-export async function sendContactFormEmail(data: any) {
+export async function sendContactFormEmail(data: ContactFormInput) {
   try {
     const emailHtml = await render(
       ContactFormEmail({
@@ -129,7 +146,7 @@ export async function sendContactFormEmail(data: any) {
       })
     );
 
-    const result = await resend.emails.send({
+    const result = await getResend().emails.send({
       from: "Cartas Cósmicas <contact@carmanage.tech>",
       to: "suporte@carmanage.tech",
       subject: `📧 Novo contato: ${data.subject}`,
@@ -141,37 +158,5 @@ export async function sendContactFormEmail(data: any) {
   } catch (error) {
     console.error("Erro ao enviar formulário de contato:", error);
     return { error: "Erro ao enviar email" };
-  }
-}
-
-export async function sendBulkEmail(
-  emails: string[],
-  subject: string,
-  template: string,
-  data: any
-) {
-  try {
-    const results = await Promise.allSettled(
-      emails.map(async (email) => {
-        return await resend.emails.send({
-          from: "Cartas Cósmicas <noreply@carmanage.tech>",
-          to: email,
-          subject,
-          html: template,
-        });
-      })
-    );
-
-    const successful = results.filter(
-      (result) => result.status === "fulfilled"
-    ).length;
-    const failed = results.filter(
-      (result) => result.status === "rejected"
-    ).length;
-
-    return { success: true, sent: successful, failed };
-  } catch (error) {
-    console.error("Erro ao enviar emails em lote:", error);
-    return { error: "Erro ao enviar emails" };
   }
 }

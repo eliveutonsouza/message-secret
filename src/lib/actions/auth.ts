@@ -2,7 +2,7 @@
 
 import { signIn, signOut } from "@/auth";
 import { magicLinkSchema } from "@/lib/schemas";
-import { sendMagicLinkEmail } from "@/lib/actions/email";
+import { sendMagicLinkEmail } from "@/lib/services/email-service";
 import { AuthError } from "next-auth";
 import { getDynamicBaseUrl } from "@/lib/config";
 import { headers } from "next/headers";

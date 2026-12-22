@@ -36,7 +36,15 @@ export default async function PreviewLetterPage({
 
   return (
     <PreviewLetterClient
-      letter={letter}
+      letter={{
+        id: letter.id,
+        title: letter.title,
+        releaseDate: letter.releaseDate,
+        isFavorite: letter.isFavorite,
+        status: letter.status,
+        uniqueLink: letter.uniqueLink,
+        createdAt: letter.createdAt,
+      }}
       canBeViewed={canBeViewed}
       timeUntilRelease={timeUntilRelease}
       sessionId={session_id}

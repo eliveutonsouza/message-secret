@@ -16,7 +16,7 @@ export function CosmicFormField({ children, className }: CosmicFormFieldProps) {
   return <div className={cn("space-y-2", className)}>{children}</div>;
 }
 
-interface CosmicLabelProps extends React.ComponentProps<typeof Label> {}
+type CosmicLabelProps = React.ComponentProps<typeof Label>;
 
 export function CosmicLabel({ className, ...props }: CosmicLabelProps) {
   return (
@@ -27,7 +27,7 @@ export function CosmicLabel({ className, ...props }: CosmicLabelProps) {
   );
 }
 
-interface CosmicInputProps extends React.ComponentProps<typeof Input> {}
+type CosmicInputProps = React.ComponentProps<typeof Input>;
 
 export function CosmicInput({ className, ...props }: CosmicInputProps) {
   const { pending } = useFormStatus();
@@ -47,7 +47,7 @@ export function CosmicInput({ className, ...props }: CosmicInputProps) {
   );
 }
 
-interface CosmicTextareaProps extends React.ComponentProps<typeof Textarea> {}
+type CosmicTextareaProps = React.ComponentProps<typeof Textarea>;
 
 export function CosmicTextarea({ className, ...props }: CosmicTextareaProps) {
   const { pending } = useFormStatus();

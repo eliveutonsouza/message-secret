@@ -44,6 +44,8 @@ export function PreviewLetterClient({
   const [timeLeft, setTimeLeft] = useState(initialTimeUntilRelease);
   const [canBeViewed, setCanBeViewed] = useState(initialCanBeViewed);
   const [origin, setOrigin] = useState("");
+  // O session_id vem da URL e não prova o pagamento: quem confirma é o webhook
+  const isPaid = letter.status === "ACTIVE";
 
   // Memorizar a data de liberação para evitar re-criação a cada render
   const releaseDate = useMemo(
@@ -68,9 +70,13 @@ export function PreviewLetterClient({
 
     // Mostra mensagem de sucesso se veio do pagamento
     if (sessionId) {
-      toast.success("Pagamento realizado com sucesso! Sua carta está ativa.");
+      if (isPaid) {
+        toast.success("Pagamento realizado com sucesso! Sua carta está ativa.");
+      } else {
+        toast.info("Aguardando a confirmação do pagamento.");
+      }
     }
-  }, [sessionId]);
+  }, [sessionId, isPaid]);
 
   useEffect(() => {
     const calculateTimeLeft = () => {
@@ -165,7 +171,7 @@ export function PreviewLetterClient({
       </div>
 
       {/* Confirmação de pagamento */}
-      {sessionId && (
+      {sessionId && isPaid && (
         <div className="bg-gradient-to-r from-green-900/50 via-emerald-800/50 to-green-900/50 rounded-xl p-6 border border-green-700/50 mb-8">
           <div className="text-center">
             <div className="flex items-center justify-center gap-3 text-green-200 mb-4">
@@ -250,7 +256,7 @@ export function PreviewLetterClient({
       <div className="flex flex-col sm:flex-row gap-4">
         {letter.status === "DRAFT" && (
           <div className="flex-1">
-            <BuyButton disabled={false} onCreateLetter={undefined} />
+            <BuyButton onCreateLetter={async () => letter.id} />
           </div>
         )}
 

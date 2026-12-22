@@ -2,39 +2,15 @@
 
 import { auth } from "@/auth";
 import { UserService } from "@/lib/services/user-service";
-import { updateUserSchema } from "@/lib/validations";
 import { revalidatePath } from "next/cache";
 import { updateProfileSchema, UpdateProfileInput } from "@/lib/schemas/user";
 import { ZodError } from "zod";
 import { prisma } from "@/lib/prisma";
+import { createHash } from "crypto";
 
-export async function updateUserAction(formData: FormData) {
-  try {
-    const session = await auth();
-    if (!session?.user?.id) {
-      return { error: "Não autorizado" };
-    }
-
-    const name = formData.get("name") as string;
-    const email = formData.get("email") as string;
-
-    const validatedData = updateUserSchema.parse({
-      name: name || undefined,
-      email: email || undefined,
-    });
-
-    await UserService.updateUser(session.user.id, validatedData);
-
-    revalidatePath("/dashboard");
-    revalidatePath("/profile");
-
-    return { success: true };
-  } catch (error) {
-    if (error instanceof Error) {
-      return { error: "Dados inválidos", details: error.message };
-    }
-    return { error: "Erro ao atualizar perfil. Tente novamente." };
-  }
+// O token da sessão equivale a uma senha: o navegador recebe só um resumo dele
+function getSessionId(sessionToken: string) {
+  return createHash("sha256").update(sessionToken).digest("hex");
 }
 
 export async function deleteUserAction() {
@@ -103,14 +79,19 @@ export async function getUserSessionsAction() {
       },
     });
 
-    return { sessions };
+    return {
+      sessions: sessions.map(({ sessionToken, ...rest }) => ({
+        id: getSessionId(sessionToken),
+        ...rest,
+      })),
+    };
   } catch (error) {
     console.error("Erro ao buscar sessões:", error);
     return { error: "Erro ao buscar sessões. Tente novamente." };
   }
 }
 
-export async function deleteSessionAction(sessionToken: string) {
+export async function deleteSessionAction(sessionId: string) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -118,12 +99,13 @@ export async function deleteSessionAction(sessionToken: string) {
     }
 
     // Verificar se a sessão pertence ao usuário
-    const userSession = await prisma.session.findFirst({
-      where: {
-        sessionToken,
-        userId: session.user.id,
-      },
+    const userSessions = await prisma.session.findMany({
+      where: { userId: session.user.id },
+      select: { sessionToken: true },
     });
+    const userSession = userSessions.find(
+      ({ sessionToken }) => getSessionId(sessionToken) === sessionId
+    );
 
     if (!userSession) {
       return { error: "Sessão não encontrada" };
@@ -131,7 +113,7 @@ export async function deleteSessionAction(sessionToken: string) {
 
     await prisma.session.delete({
       where: {
-        sessionToken,
+        sessionToken: userSession.sessionToken,
       },
     });
 

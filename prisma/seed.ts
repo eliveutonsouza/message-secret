@@ -12,7 +12,7 @@ async function main() {
     create: {
       email: "exemplo@cosmic.com",
       name: "Usuário Cósmico",
-      avatarUrl: "https://github.com/shadcn.png",
+      image: "https://github.com/shadcn.png",
     },
   })
 

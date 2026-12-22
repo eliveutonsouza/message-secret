@@ -5,14 +5,14 @@ export class UserService {
     id: string;
     email: string;
     name?: string;
-    avatarUrl?: string;
+    image?: string;
   }) {
     return await prisma.user.upsert({
       where: { id: data.id },
       update: {
         email: data.email,
         name: data.name,
-        avatarUrl: data.avatarUrl,
+        image: data.image,
       },
       create: data,
     });

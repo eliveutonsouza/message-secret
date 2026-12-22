@@ -7,9 +7,7 @@ export class LetterService {
   static async createLetter(data: CreateLetterData) {
     return await prisma.letter.create({
       data,
-      include: {
-        user: true,
-      },
+      omit: { accessPassword: true },
     });
   }
 
@@ -17,9 +15,7 @@ export class LetterService {
     return await prisma.letter.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
-      include: {
-        user: true,
-      },
+      omit: { accessPassword: true },
     });
   }
 
@@ -52,38 +48,38 @@ export class LetterService {
     return await prisma.letter.findMany({
       where,
       orderBy: { [filters.sortBy]: filters.sortOrder },
-      include: {
-        user: true,
-      },
+      omit: { accessPassword: true },
     });
   }
 
   static async getLetterByUniqueLink(uniqueLink: string) {
     return await prisma.letter.findUnique({
       where: { uniqueLink },
-      include: {
-        user: true,
-      },
+      omit: { accessPassword: true },
     });
   }
 
   static async getLetterById(id: string) {
     return await prisma.letter.findUnique({
       where: { id },
-      include: {
-        user: true,
-      },
+      omit: { accessPassword: true },
     });
   }
 
-  static async updateLetter(id: string, data: UpdateLetterData) {
-    return await prisma.letter.update({
-      where: { id },
-      data,
-      include: {
-        user: true,
+  // Só altera rascunhos do próprio dono. A checagem fica no banco para que um
+  // pagamento confirmado no meio da edição também bloqueie a mudança.
+  static async updateDraft(id: string, userId: string, data: UpdateLetterData) {
+    const { count } = await prisma.letter.updateMany({
+      where: {
+        id,
+        userId,
+        status: LetterStatus.DRAFT,
+        paymentStatus: { not: PaymentStatus.PAID },
       },
+      data,
     });
+
+    return count > 0;
   }
 
   static async deleteLetter(id: string) {
@@ -105,9 +101,7 @@ export class LetterService {
     return await prisma.letter.update({
       where: { id },
       data: { isFavorite: !letter.isFavorite },
-      include: {
-        user: true,
-      },
+      omit: { accessPassword: true },
     });
   }
 
@@ -122,9 +116,7 @@ export class LetterService {
         paymentStatus,
         paymentId,
       },
-      include: {
-        user: true,
-      },
+      omit: { accessPassword: true },
     });
   }
 
@@ -137,9 +129,7 @@ export class LetterService {
         },
         paymentStatus: PaymentStatus.PAID,
       },
-      include: {
-        user: true,
-      },
+      omit: { accessPassword: true },
     });
   }
 

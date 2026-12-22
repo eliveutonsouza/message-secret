@@ -132,6 +132,9 @@ Integração preparada para Kwify:
 - `npm run dev` - Executar em desenvolvimento
 - `npm run build` - Build para produção
 - `npm run start` - Executar build de produção
+- `npm run lint` e `npm run typecheck` - Checar estilo e tipos
+- `npm test` - Testes unitários
+- `npm run test:e2e` - Testes no navegador (exigem `npm run build` antes e um banco de teste em `DATABASE_URL`)
 - `npm run db:generate` - Gerar cliente Prisma
 - `npm run db:push` - Aplicar schema ao banco
 - `npm run db:migrate` - Executar migrações
