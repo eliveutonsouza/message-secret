@@ -12,7 +12,8 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Valores fictícios: o CI nunca usa credenciais reais
+# Valores fictícios: o CI nunca usa credenciais reais. Sem as chaves
+# do Resend de propósito: a falta delas não pode derrubar o build
 env:
   DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cartas
   DIRECT_URL: postgresql://postgres:postgres@localhost:5432/cartas
@@ -21,8 +22,6 @@ env:
   AUTH_TRUST_HOST: "true"
   GOOGLE_CLIENT_ID: teste
   GOOGLE_CLIENT_SECRET: teste
-  RESEND_API_KEY: re_teste
-  RESEND_FROM_EMAIL: teste@example.com
   STRIPE_SECRET_KEY: teste
   STRIPE_WEBHOOK_SECRET: teste
   NEXT_PUBLIC_STRIPE_PUB_KEY: teste

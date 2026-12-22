@@ -21,7 +21,10 @@ import { WelcomeEmail } from "../../../emails/welcome";
 import { PaymentConfirmationEmail } from "../../../emails/payment-confirmation";
 import { ContactFormEmail } from "../../../emails/contact-form";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Criado só na hora do envio: sem a chave, falha o email e não o build inteiro
+function getResend() {
+  return new Resend(process.env.RESEND_API_KEY);
+}
 
 export async function sendMagicLinkEmail(data: MagicLinkEmailInput) {
   try {
@@ -34,7 +37,7 @@ export async function sendMagicLinkEmail(data: MagicLinkEmailInput) {
       })
     );
 
-    const result = await resend.emails.send({
+    const result = await getResend().emails.send({
       from: "Cartas Cósmicas <noreply@carmanage.tech>",
       to: validatedData.email,
       subject: "🌟 Seu link mágico chegou!",
@@ -63,7 +66,7 @@ export async function sendLetterNotificationEmail(
       })
     );
 
-    const result = await resend.emails.send({
+    const result = await getResend().emails.send({
       from: "Cartas Cósmicas <noreply@carmanage.tech>",
       to: validatedData.recipientEmail,
       subject: `💌 Uma carta cósmica chegou para você!`,
@@ -87,7 +90,7 @@ export async function sendWelcomeEmail(data: WelcomeEmailInput) {
       })
     );
 
-    const result = await resend.emails.send({
+    const result = await getResend().emails.send({
       from: "Cartas Cósmicas <welcome@carmanage.tech>",
       to: validatedData.email,
       subject: "🚀 Bem-vindo à jornada cósmica!",
@@ -118,7 +121,7 @@ export async function sendPaymentConfirmationEmail(data: {
       })
     );
 
-    const result = await resend.emails.send({
+    const result = await getResend().emails.send({
       from: "Cartas Cósmicas <payments@carmanage.tech>",
       to: data.email,
       subject: "✅ Pagamento confirmado - Sua carta está ativa!",
@@ -143,7 +146,7 @@ export async function sendContactFormEmail(data: ContactFormInput) {
       })
     );
 
-    const result = await resend.emails.send({
+    const result = await getResend().emails.send({
       from: "Cartas Cósmicas <contact@carmanage.tech>",
       to: "suporte@carmanage.tech",
       subject: `📧 Novo contato: ${data.subject}`,
