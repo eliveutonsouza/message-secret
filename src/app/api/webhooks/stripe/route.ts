@@ -1,11 +1,31 @@
 import stripe from "@/lib/stripe";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { activateLetterActionFromWebhook } from "@/lib/actions/letter-actions";
+import { PaymentService } from "@/lib/services/payment-service";
+import type Stripe from "stripe";
 
 const secret = process.env.STRIPE_WEBHOOK_SECRET;
 
+async function activateLetter(session: Stripe.Checkout.Session) {
+  const testeId = session.metadata?.testeId;
+  if (!testeId) {
+    console.error("testeId não encontrado no metadata:", session.id);
+    return;
+  }
+
+  const activated = await PaymentService.activatePaidLetter(
+    testeId,
+    session.id
+  );
+  console.log(
+    activated ? "Carta ativada:" : "Carta já ativa ou inexistente:",
+    testeId
+  );
+}
+
 export async function POST(req: Request) {
+  let event: Stripe.Event;
+
   try {
     const body = await req.text();
     const headersList = await headers();
@@ -15,23 +35,20 @@ export async function POST(req: Request) {
       throw new Error("Missing secret or signature");
     }
 
-    const event = stripe.webhooks.constructEvent(body, signature, secret);
+    event = stripe.webhooks.constructEvent(body, signature, secret);
+  } catch (error) {
+    console.error("Assinatura do webhook recusada:", error);
+    return NextResponse.json({ ok: false }, { status: 400 });
+  }
+
+  try {
     console.log("Webhook recebido:", event.type);
 
     switch (event.type) {
       case "checkout.session.completed":
         if (event.data.object.payment_status === "paid") {
           // pagagamento por cartão com sucesso
-          const testeId = event.data.object.metadata?.testeId;
-          console.log("pagagamento por cartão com sucesso", testeId);
-
-          if (testeId) {
-            console.log("Ativando carta com ID:", testeId);
-            const result = await activateLetterActionFromWebhook(testeId);
-            console.log("Resultado da ativação:", result);
-          } else {
-            console.log("testeId não encontrado no metadata");
-          }
+          await activateLetter(event.data.object);
         }
 
         if (
@@ -49,7 +66,7 @@ export async function POST(req: Request) {
 
           if (hostedVoucherUrl) {
             // O cliente gerou um boleto, manda um email pra ele
-            console.log("gerou o boleto e o link é", hostedVoucherUrl);
+            console.log("boleto gerado:", event.data.object.id);
           }
         }
         break;
@@ -65,16 +82,7 @@ export async function POST(req: Request) {
       case "checkout.session.async_payment_succeeded":
         if (event.data.object.payment_status === "paid") {
           // O cliente pagou o boleto e o pagamento foi confirmado
-          const testeId = event.data.object.metadata?.testeId;
-          console.log("pagamento boleto confirmado", testeId);
-
-          if (testeId) {
-            console.log("Ativando carta com ID (boleto):", testeId);
-            const result = await activateLetterActionFromWebhook(testeId);
-            console.log("Resultado da ativação (boleto):", result);
-          } else {
-            console.log("testeId não encontrado no metadata (boleto)");
-          }
+          await activateLetter(event.data.object);
         }
         break;
 
@@ -91,15 +99,10 @@ export async function POST(req: Request) {
         break;
     }
 
-    return NextResponse.json({ result: event, ok: true });
+    return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error(error);
-    return NextResponse.json(
-      {
-        message: `Webhook error: ${error}`,
-        ok: false,
-      },
-      { status: 500 }
-    );
+    // O erro 500 faz o Stripe reenviar a notificação
+    console.error("Erro ao processar webhook do Stripe:", error);
+    return NextResponse.json({ ok: false }, { status: 500 });
   }
 }

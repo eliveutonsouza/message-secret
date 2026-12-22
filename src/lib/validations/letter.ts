@@ -19,7 +19,6 @@ export const createLetterSchema = z.object({
       message: "Data deve ser no futuro",
     }
   ),
-  status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]).default("DRAFT"),
   accessPassword: z.string().optional(),
   maxViews: z.string().optional(),
   expiresAt: z.string().optional(),

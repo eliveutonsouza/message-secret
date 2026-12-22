@@ -3,10 +3,10 @@ import { CosmicButton } from "@/components/ui/cosmic-button";
 import { LetterCard } from "./letter-card";
 import { Plus, Star } from "lucide-react";
 import Link from "next/link";
-import type { Letter } from "@prisma/client";
+import type { OwnerLetter } from "@/lib/types/database";
 
 interface LettersGridProps {
-  letters: Letter[];
+  letters: OwnerLetter[];
 }
 
 export function LettersGrid({ letters }: LettersGridProps) {

@@ -3,7 +3,7 @@ import Google from "next-auth/providers/google";
 import Resend from "next-auth/providers/resend";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
-import { sendWelcomeEmail } from "@/lib/actions/email";
+import { sendWelcomeEmail } from "@/lib/services/email-service";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter: PrismaAdapter(prisma),
@@ -50,7 +50,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       // Enviar email de boas-vindas
       await sendWelcomeEmail({
         email: user.email!,
-        name: user.name,
+        name: user.name ?? undefined,
       });
     },
   },

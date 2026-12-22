@@ -11,8 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 import type React from "react";
 
-interface CosmicDropdownMenuContentProps
-  extends React.ComponentProps<typeof DropdownMenuContent> {}
+type CosmicDropdownMenuContentProps = React.ComponentProps<typeof DropdownMenuContent>;
 
 export function CosmicDropdownMenuContent({
   className,
@@ -29,8 +28,7 @@ export function CosmicDropdownMenuContent({
   );
 }
 
-interface CosmicDropdownMenuItemProps
-  extends React.ComponentProps<typeof DropdownMenuItem> {}
+type CosmicDropdownMenuItemProps = React.ComponentProps<typeof DropdownMenuItem>;
 
 export function CosmicDropdownMenuItem({
   className,
@@ -47,8 +45,7 @@ export function CosmicDropdownMenuItem({
   );
 }
 
-interface CosmicDropdownMenuLabelProps
-  extends React.ComponentProps<typeof DropdownMenuLabel> {}
+type CosmicDropdownMenuLabelProps = React.ComponentProps<typeof DropdownMenuLabel>;
 
 export function CosmicDropdownMenuLabel({
   className,

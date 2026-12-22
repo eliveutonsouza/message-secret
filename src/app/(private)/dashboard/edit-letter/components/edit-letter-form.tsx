@@ -29,7 +29,6 @@ interface EditLetterFormProps {
     content: string;
     releaseDate: string;
     status: string;
-    accessPassword?: string | null;
     maxViews?: number | null;
     expiresAt?: Date | null;
   };
@@ -44,7 +43,7 @@ export default function EditLetterForm({ letter }: EditLetterFormProps) {
       title: letter.title || "",
       content: letter.content || "",
       releaseDate: letter.releaseDate || "",
-      accessPassword: letter.accessPassword || "",
+      accessPassword: "",
       maxViews: letter.maxViews?.toString() || "",
       expiresAt: letter.expiresAt
         ? letter.expiresAt.toISOString().slice(0, 16)
@@ -68,7 +67,11 @@ export default function EditLetterForm({ letter }: EditLetterFormProps) {
       formData.append("accessPassword", data.accessPassword || "");
       formData.append("maxViews", data.maxViews || "");
       formData.append("expiresAt", data.expiresAt || "");
-      await updateLetterAction(letter.id, formData);
+      const result = await updateLetterAction(letter.id, formData);
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Carta atualizada com sucesso!");
       router.push("/dashboard");
     } catch {
@@ -258,7 +261,8 @@ export default function EditLetterForm({ letter }: EditLetterFormProps) {
                     />
                   </FormControl>
                   <FormDescription className="text-purple-100/90">
-                    Se preenchido, só quem souber a senha poderá acessar a carta
+                    Só quem souber a senha poderá acessar a carta. Deixe em
+                    branco para manter a configuração atual
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

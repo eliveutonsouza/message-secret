@@ -8,12 +8,13 @@ import {
 } from "@/components/ui/cosmic-card";
 import { CosmicBadge } from "@/components/ui/cosmic-badge";
 import { Clock, FileText } from "lucide-react";
-import { Letter, PaymentStatus } from "@prisma/client";
+import { PaymentStatus } from "@prisma/client";
+import type { OwnerLetter } from "@/lib/types/database";
 import { LetterCardActions } from "../actions/action-letter-card";
 import { useMemo } from "react";
 
 interface LetterCardProps {
-  letter: Letter;
+  letter: OwnerLetter;
 }
 
 export function LetterCard({ letter }: LetterCardProps) {
@@ -24,7 +25,7 @@ export function LetterCard({ letter }: LetterCardProps) {
   );
   const now = useMemo(() => new Date(), []);
 
-  const getStatusBadge = (letter: Letter) => {
+  const getStatusBadge = (letter: OwnerLetter) => {
     // Primeiro verifica o status da carta
     if (letter.status === "DRAFT") {
       return (

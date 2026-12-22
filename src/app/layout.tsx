@@ -5,9 +5,6 @@ import "./globals.css";
 import { CosmicBackground } from "@/components/cosmic-background";
 import { Toaster } from "@/components/ui/sonner";
 import { SessionProvider } from "next-auth/react";
-import { DomainDebug } from "@/components/domain-debug";
-import { CookieTest } from "@/components/cookie-test";
-import { SecurityTest } from "@/components/security-test";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SonnerProvider } from "@/components/providers/sonner-provider";
 import { getDynamicBaseUrl } from "@/lib/config";
@@ -114,16 +111,7 @@ export default function RootLayout({
             <CosmicBackground />
             <div className="relative z-10 min-h-screen">{children}</div>
             <Toaster />
-            <DomainDebug />
             <SonnerProvider />
-
-            {/* Componentes de teste apenas em desenvolvimento */}
-            {process.env.NODE_ENV === "development" && (
-              <>
-                <CookieTest />
-                <SecurityTest />
-              </>
-            )}
           </SessionProvider>
         </ThemeProvider>
       </body>

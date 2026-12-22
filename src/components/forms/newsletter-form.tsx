@@ -25,7 +25,7 @@ export function NewsletterForm() {
     defaultValues: { email: "" },
   });
 
-  async function onSubmit(values) {
+  async function onSubmit() {
     // Aqui você integraria com seu serviço de newsletter
     toast.success("Obrigado! Você receberá nossas novidades cósmicas! ✨");
     form.reset();

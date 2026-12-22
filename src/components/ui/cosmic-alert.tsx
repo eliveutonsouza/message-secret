@@ -2,7 +2,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { cn } from "@/lib/utils"
 import type React from "react"
 
-interface CosmicAlertProps extends React.ComponentProps<typeof Alert> {
+interface CosmicAlertProps extends Omit<React.ComponentProps<typeof Alert>, "variant"> {
   variant?: "cosmic" | "cosmic-destructive" | "cosmic-warning" | "cosmic-success"
 }
 

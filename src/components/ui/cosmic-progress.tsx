@@ -2,7 +2,7 @@ import { Progress } from "@/components/ui/progress"
 import { cn } from "@/lib/utils"
 import type React from "react"
 
-interface CosmicProgressProps extends React.ComponentProps<typeof Progress> {}
+type CosmicProgressProps = React.ComponentProps<typeof Progress>;
 
 export function CosmicProgress({ className, ...props }: CosmicProgressProps) {
   return (

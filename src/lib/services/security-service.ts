@@ -1,110 +1,152 @@
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 import { hash, compare } from "bcryptjs";
-import { createHash } from "crypto";
+
+// Nenhum destes estados carrega o texto da carta: ele só sai por openLetter
+export type LetterAccess =
+  | { state: "not-found" }
+  | { state: "denied"; reason: string }
+  | {
+      state: "waiting";
+      title: string | null;
+      releaseDate: Date;
+      createdAt: Date;
+    }
+  | { state: "password"; title: string | null }
+  | { state: "ready" };
+
+export type OpenedLetter = {
+  title: string | null;
+  content: string;
+  releaseDate: Date;
+  viewCount: number;
+};
+
+export type OpenLetterResult =
+  | { success: true; letter: OpenedLetter }
+  | { success: false; error: string };
+
+const VIEW_LIMIT_REACHED = "Limite de visualizações atingido";
 
 export class SecurityService {
-  // Verificar se uma carta pode ser acessada
-  static async canAccessLetter(uniqueLink: string, password?: string | null) {
+  // Verificar em que ponto a carta está para quem tem o link
+  static async getLetterAccess(uniqueLink: string): Promise<LetterAccess> {
+    const { access } = await this.checkAccess(uniqueLink);
+    return access;
+  }
+
+  // Única saída do texto da carta para quem recebe
+  static async openLetter(
+    uniqueLink: string,
+    password?: string
+  ): Promise<OpenLetterResult> {
+    const { access, letter } = await this.checkAccess(uniqueLink);
+
+    if (!letter) {
+      return { success: false, error: "Carta não encontrada" };
+    }
+    if (access.state === "denied") {
+      return { success: false, error: access.reason };
+    }
+    if (access.state === "waiting") {
+      return { success: false, error: "Carta ainda não foi liberada" };
+    }
+    if (letter.accessPassword) {
+      if (!password) {
+        return { success: false, error: "Senha necessária" };
+      }
+      if (!(await compare(password, letter.accessPassword))) {
+        return { success: false, error: "Senha incorreta" };
+      }
+    }
+
+    try {
+      // As condições se repetem no banco para que acessos simultâneos não
+      // passem do limite e o texto nunca seja lido antes da data
+      const opened = await prisma.letter.update({
+        where: {
+          id: letter.id,
+          status: "ACTIVE",
+          paymentStatus: "PAID",
+          releaseDate: { lte: new Date() },
+          ...(letter.maxViews && { viewCount: { lt: letter.maxViews } }),
+        },
+        data: { viewCount: { increment: 1 } },
+        select: {
+          title: true,
+          content: true,
+          releaseDate: true,
+          viewCount: true,
+        },
+      });
+
+      return { success: true, letter: opened };
+    } catch (error) {
+      // P2025: a carta deixou de atender às condições entre as duas consultas
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2025"
+      ) {
+        return { success: false, error: VIEW_LIMIT_REACHED };
+      }
+      throw error;
+    }
+  }
+
+  private static async checkAccess(uniqueLink: string) {
     const letter = await prisma.letter.findUnique({
       where: { uniqueLink },
       select: {
         id: true,
+        title: true,
         status: true,
         paymentStatus: true,
         accessPassword: true,
         maxViews: true,
         viewCount: true,
         expiresAt: true,
-        isPublic: true,
         releaseDate: true,
+        createdAt: true,
       },
     });
 
-    if (!letter) {
-      return { canAccess: false, reason: "Carta não encontrada" };
-    }
+    const getAccess = (): LetterAccess => {
+      if (!letter) {
+        return { state: "not-found" };
+      }
+      if (letter.status !== "ACTIVE") {
+        return { state: "denied", reason: "Carta não está ativa" };
+      }
+      if (letter.paymentStatus !== "PAID") {
+        return { state: "denied", reason: "Pagamento pendente" };
+      }
 
-    console.log("🔍 Verificando acesso à carta:", {
-      id: letter.id,
-      status: letter.status,
-      paymentStatus: letter.paymentStatus,
-      hasPassword: !!letter.accessPassword,
-      maxViews: letter.maxViews,
-      viewCount: letter.viewCount,
-      expiresAt: letter.expiresAt,
-      releaseDate: letter.releaseDate,
-    });
-
-    // Verificar se a carta está ativa
-    if (letter.status !== "ACTIVE") {
-      return { canAccess: false, reason: "Carta não está ativa" };
-    }
-
-    // Verificar se o pagamento foi confirmado
-    if (letter.paymentStatus !== "PAID") {
-      return { canAccess: false, reason: "Pagamento pendente" };
-    }
-
-    // Verificar se a carta expirou
-    if (letter.expiresAt && new Date() > letter.expiresAt) {
-      return { canAccess: false, reason: "Link expirado" };
-    }
-
-    // Verificar se atingiu o limite de visualizações
-    if (letter.maxViews && letter.viewCount >= letter.maxViews) {
-      console.log(
-        `❌ Limite de visualizações atingido: ${letter.viewCount}/${letter.maxViews}`
-      );
-      return { canAccess: false, reason: "Limite de visualizações atingido" };
-    }
-
-    // Verificar se a data de liberação chegou
-    if (new Date() < letter.releaseDate) {
-      return { canAccess: false, reason: "Carta ainda não foi liberada" };
-    }
-
-    // Se tem senha, verificar
-    if (letter.accessPassword) {
-      if (!password) {
-        console.log("🔐 Senha necessária para acesso");
+      const now = new Date();
+      if (letter.expiresAt && now > letter.expiresAt) {
+        return { state: "denied", reason: "Link expirado" };
+      }
+      if (letter.maxViews && letter.viewCount >= letter.maxViews) {
+        return { state: "denied", reason: VIEW_LIMIT_REACHED };
+      }
+      if (now < letter.releaseDate) {
         return {
-          canAccess: false,
-          reason: "Senha necessária",
-          requiresPassword: true,
+          state: "waiting",
+          title: letter.title,
+          releaseDate: letter.releaseDate,
+          createdAt: letter.createdAt,
         };
       }
-
-      const isValidPassword = await compare(password, letter.accessPassword);
-      console.log("🔐 Verificação de senha:", { isValidPassword });
-      if (!isValidPassword) {
-        return { canAccess: false, reason: "Senha incorreta" };
+      if (letter.accessPassword) {
+        return { state: "password", title: letter.title };
       }
-    }
+      return { state: "ready" };
+    };
 
-    console.log("✅ Acesso permitido à carta");
-    return { canAccess: true };
+    return { access: getAccess(), letter };
   }
 
   // Gerar hash de senha
   static async hashPassword(password: string): Promise<string> {
     return await hash(password, 12);
-  }
-
-  // Gerar token de acesso temporário
-  static generateAccessToken(
-    letterId: string,
-    expiresIn: number = 3600
-  ): string {
-    const timestamp = Date.now();
-    const data = `${letterId}:${timestamp}:${expiresIn}`;
-    return createHash("sha256").update(data).digest("hex");
-  }
-
-  // Verificar se o IP já acessou muitas cartas (proteção contra scraping)
-  static async checkIPAccessLimit(): Promise<boolean> {
-    // Implementação simples - em produção, usar Redis ou similar
-    // Aqui você implementaria a lógica com Redis ou banco de dados
-    // Por enquanto, retorna true (permitir acesso)
-    return true;
   }
 }

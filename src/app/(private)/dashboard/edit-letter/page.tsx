@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CosmicButton } from "@/components/ui/cosmic-button";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -8,20 +8,25 @@ import EditLetterForm from "./components/edit-letter-form";
 import { auth } from "@/auth";
 
 interface EditLetterPageProps {
-  searchParams: { id?: string };
+  searchParams: Promise<{ id?: string }>;
 }
 
 export default async function EditLetterPage({
   searchParams,
 }: EditLetterPageProps) {
   const session = await auth();
-  if (!session) return notFound();
+  if (!session?.user?.id) return notFound();
 
-  const letterId = searchParams.id;
+  const { id: letterId } = await searchParams;
   if (!letterId) return notFound();
 
   const letter = await LetterService.getLetterById(letterId);
-  if (!letter) return notFound();
+  if (!letter || letter.userId !== session.user.id) return notFound();
+
+  // Depois de paga, a carta fica lacrada
+  if (letter.status !== "DRAFT" || letter.paymentStatus === "PAID") {
+    redirect(`/dashboard/preview-letter/${letter.id}`);
+  }
 
   // Garante que só os campos esperados são passados para o formulário
   const safeLetter = {
@@ -34,7 +39,6 @@ export default async function EditLetterPage({
         : letter.releaseDate.toISOString()
       : "",
     status: letter.status ? String(letter.status) : "",
-    accessPassword: letter.accessPassword ?? null,
     maxViews: letter.maxViews ?? null,
     expiresAt: letter.expiresAt ?? null,
   };

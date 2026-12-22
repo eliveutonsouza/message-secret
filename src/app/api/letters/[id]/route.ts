@@ -1,7 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { LetterService } from "@/lib/services/letter-service";
 import { updateLetterSchema } from "@/lib/validations/letter";
+import type { UpdateLetterData } from "@/lib/types/database";
 import { auth } from "@/auth";
+import { ZodError } from "zod";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -64,7 +66,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     const body = await request.json();
     const validatedData = updateLetterSchema.parse(body);
 
-    const updateData: any = {};
+    const updateData: UpdateLetterData = {};
 
     if (validatedData.title !== undefined)
       updateData.title = validatedData.title;
@@ -75,12 +77,23 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     if (validatedData.isFavorite !== undefined)
       updateData.isFavorite = validatedData.isFavorite;
 
-    const updatedLetter = await LetterService.updateLetter(id, updateData);
-    return NextResponse.json(updatedLetter);
-  } catch (error: any) {
+    const updated = await LetterService.updateDraft(
+      id,
+      session.user.id,
+      updateData
+    );
+    if (!updated) {
+      return NextResponse.json(
+        { error: "Esta carta já foi paga e não pode mais ser alterada" },
+        { status: 409 }
+      );
+    }
+
+    return NextResponse.json(await LetterService.getLetterById(id));
+  } catch (error) {
     console.error("Erro ao atualizar carta:", error);
 
-    if (error.errors) {
+    if (error instanceof ZodError) {
       return NextResponse.json(
         { error: "Dados inválidos", details: error.errors },
         { status: 400 }

@@ -5,7 +5,6 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
   Calendar,
-  Heart,
   Clock,
   Sparkles,
   Lock,
@@ -21,10 +20,12 @@ import {
 import { CosmicBadge } from "@/components/ui/cosmic-badge";
 import { CosmicProgress } from "@/components/ui/cosmic-progress";
 import { CosmicSeparator } from "@/components/ui/cosmic-separator";
-import type { Letter } from "@prisma/client";
-
 interface WaitingScreenProps {
-  letter: Letter;
+  letter: {
+    title: string | null;
+    releaseDate: Date;
+    createdAt: Date;
+  };
 }
 
 export function WaitingScreen({ letter }: WaitingScreenProps) {
@@ -100,12 +101,6 @@ export function WaitingScreen({ letter }: WaitingScreenProps) {
               <Calendar className="h-5 w-5" />
               <span>Liberação: {formattedDate}</span>
             </div>
-            {letter.isFavorite && (
-              <div className="flex items-center gap-2">
-                <Heart className="h-5 w-5 fill-pink-400 text-pink-400 animate-pulse" />
-                <span>Favorita</span>
-              </div>
-            )}
           </div>
         </div>
 

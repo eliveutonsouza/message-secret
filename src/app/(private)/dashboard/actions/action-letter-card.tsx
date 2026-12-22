@@ -30,10 +30,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Letter } from "@prisma/client";
+import type { OwnerLetter } from "@/lib/types/database";
 
 interface LetterCardActionsProps {
-  letter: Letter;
+  letter: OwnerLetter;
 }
 
 export function LetterCardActions({ letter }: LetterCardActionsProps) {

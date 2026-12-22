@@ -1,8 +1,8 @@
 "use client";
 
 import { CosmicCard, CardContent } from "@/components/ui/cosmic-card";
-import { sendContactFormEmail } from "@/lib/actions/email";
-import { contactFormSchema } from "@/lib/schemas";
+import { sendContactFormAction } from "@/lib/actions/contact-actions";
+import { contactFormSchema, type ContactFormInput } from "@/lib/schemas";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useForm } from "react-hook-form";
@@ -32,8 +32,8 @@ export function ContactForm() {
     },
   });
 
-  async function onSubmit(values) {
-    const result = await sendContactFormEmail(values);
+  async function onSubmit(values: ContactFormInput) {
+    const result = await sendContactFormAction(values);
     if (result?.error) {
       toast.error(result.error);
     } else {

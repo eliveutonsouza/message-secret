@@ -10,7 +10,7 @@ import { nanoid } from "nanoid";
 import { revalidatePath } from "next/cache";
 import { ZodError } from "zod";
 import { SecurityService } from "@/lib/services/security-service";
-import { prisma } from "@/lib/prisma";
+import type { UpdateLetterData } from "@/lib/types/database";
 
 export async function createLetterAction(formData: FormData) {
   try {
@@ -22,7 +22,6 @@ export async function createLetterAction(formData: FormData) {
     const title = formData.get("title") as string;
     const content = formData.get("content") as string;
     const releaseDate = formData.get("releaseDate") as string;
-    const status = formData.get("status") as "DRAFT" | "ACTIVE" | "ARCHIVED";
     const accessPassword = formData.get("accessPassword") as string;
     const maxViews = formData.get("maxViews") as string;
     const expiresAt = formData.get("expiresAt") as string;
@@ -31,7 +30,6 @@ export async function createLetterAction(formData: FormData) {
       title: title || undefined,
       content,
       releaseDate,
-      status,
       accessPassword: accessPassword || undefined,
       maxViews: maxViews || undefined,
       expiresAt: expiresAt || undefined,
@@ -71,7 +69,6 @@ export async function createLetterAction(formData: FormData) {
       content: validatedData.content,
       releaseDate: new Date(validatedData.releaseDate),
       uniqueLink,
-      status: validatedData.status,
       accessPassword: hashedPassword,
       maxViews: maxViewsNumber,
       expiresAt: expiresAtDate,
@@ -124,7 +121,7 @@ export async function updateLetterAction(letterId: string, formData: FormData) {
       expiresAt: expiresAt || undefined,
     });
 
-    const updateData: Record<string, unknown> = {};
+    const updateData: UpdateLetterData = {};
     if (validatedData.title !== undefined)
       updateData.title = validatedData.title;
     if (validatedData.content !== undefined)
@@ -167,7 +164,14 @@ export async function updateLetterAction(letterId: string, formData: FormData) {
       }
     }
 
-    await LetterService.updateLetter(letterId, updateData);
+    const updated = await LetterService.updateDraft(
+      letterId,
+      session.user.id,
+      updateData
+    );
+    if (!updated) {
+      return { error: "Esta carta já foi paga e não pode mais ser alterada" };
+    }
 
     revalidatePath("/dashboard");
     revalidatePath(`/edit-letter/${letterId}`);
@@ -309,68 +313,5 @@ export async function getLetterForFullPreviewAction(letterId: string) {
   } catch (error) {
     console.error("Erro ao buscar carta completa:", error);
     return { error: "Erro ao buscar carta. Tente novamente." };
-  }
-}
-
-export async function activateLetterAction(letterId: string) {
-  try {
-    const letter = await LetterService.getLetterById(letterId);
-    if (!letter) {
-      return { error: "Carta não encontrada" };
-    }
-
-    // Atualiza tanto o paymentStatus quanto o status da carta
-    await LetterService.updatePaymentStatus(letterId, "PAID");
-
-    // Atualiza o status da carta para ACTIVE
-    await LetterService.updateLetter(letterId, {
-      status: "ACTIVE",
-      accessPassword: letter.accessPassword,
-      maxViews: letter.maxViews,
-      expiresAt: letter.expiresAt,
-    });
-
-    revalidatePath("/dashboard");
-    return { success: true };
-  } catch (error) {
-    console.error("Erro ao ativar carta:", error);
-    return { error: "Erro ao ativar carta. Tente novamente." };
-  }
-}
-
-// Versão sem autenticação para webhooks
-export async function activateLetterActionFromWebhook(letterId: string) {
-  try {
-    const letter = await LetterService.getLetterById(letterId);
-    if (!letter) {
-      console.error("Carta não encontrada:", letterId);
-      return { error: "Carta não encontrada" };
-    }
-
-    console.log(
-      "Atualizando carta:",
-      letterId,
-      "Status atual:",
-      letter.status,
-      "PaymentStatus atual:",
-      letter.paymentStatus
-    );
-
-    // Atualiza o paymentStatus
-    await LetterService.updatePaymentStatus(letterId, "PAID");
-
-    // Atualiza o status da carta para ACTIVE usando Prisma diretamente
-    await prisma.letter.update({
-      where: { id: letterId },
-      data: { status: "ACTIVE" },
-    });
-
-    console.log("Carta atualizada com sucesso:", letterId);
-
-    // Não usar revalidatePath em webhooks
-    return { success: true };
-  } catch (error) {
-    console.error("Erro ao ativar carta no webhook:", error);
-    return { error: "Erro ao ativar carta. Tente novamente." };
   }
 }

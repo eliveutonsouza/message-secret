@@ -1,67 +1,42 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { LetterView } from "./letter-view";
+import { LetterOpener } from "./letter-opener";
 import { PasswordScreen } from "./password-screen";
 import { AccessDeniedScreen } from "./access-denied-screen";
 import { WaitingScreen } from "./waiting-screen";
-import { LetterService } from "@/lib/services/letter-service";
 import { SecurityService } from "@/lib/services/security-service";
-import { headers } from "next/headers";
 
 interface LetterPageProps {
   params: Promise<{ link: string }>;
-  searchParams: Promise<{ password?: string | null }>;
 }
 
-export default async function LetterPage({
-  params,
-  searchParams,
-}: LetterPageProps) {
+// O link da carta é secreto e não deve aparecer em buscadores
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
+
+export default async function LetterPage({ params }: LetterPageProps) {
   const { link } = await params;
-  const { password } = await searchParams;
-  const headersList = await headers();
+  const access = await SecurityService.getLetterAccess(link);
 
-  const ip =
-    headersList.get("x-forwarded-for") ||
-    headersList.get("x-real-ip") ||
-    "unknown";
-
-  const letter = await LetterService.getLetterByUniqueLink(link);
-
-  if (!letter) {
-    notFound();
+  switch (access.state) {
+    case "not-found":
+      notFound();
+    case "denied":
+      return <AccessDeniedScreen reason={access.reason} />;
+    case "waiting":
+      return (
+        <WaitingScreen
+          letter={{
+            title: access.title,
+            releaseDate: access.releaseDate,
+            createdAt: access.createdAt,
+          }}
+        />
+      );
+    case "password":
+      return <PasswordScreen uniqueLink={link} title={access.title} />;
+    case "ready":
+      return <LetterOpener uniqueLink={link} />;
   }
-
-  // Verificar se pode acessar a carta
-  const accessCheck = await SecurityService.canAccessLetter(
-    link,
-    password ? password : undefined
-  );
-
-  if (!accessCheck.canAccess) {
-    // Log da tentativa de acesso
-    console.log(
-      `Access attempt: ${letter.id || "unknown"} from ${ip} - FAILED - ${accessCheck.reason}`
-    );
-
-    if (accessCheck.requiresPassword) {
-      // Redirecionar para tela de senha
-      return <PasswordScreen letter={letter} />;
-    }
-
-    // Se a carta ainda não foi liberada, mostrar tela de espera
-    if (accessCheck.reason === "Carta ainda não foi liberada") {
-      return <WaitingScreen letter={letter} />;
-    }
-
-    // Mostrar erro de acesso negado para outros casos
-    return (
-      <AccessDeniedScreen reason={accessCheck.reason || "Acesso negado"} />
-    );
-  }
-
-  // Log do acesso bem-sucedido
-  console.log(`Access attempt: ${letter.id || "unknown"} from ${ip} - SUCCESS`);
-
-  // Retornar a carta
-  return <LetterView letter={letter} />;
 }
